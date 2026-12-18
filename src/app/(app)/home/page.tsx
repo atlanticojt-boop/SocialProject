@@ -1,55 +1,78 @@
+import Composer from "@/components/feed/Composer";
+import FeedList from "@/components/feed/FeedList";
+import PostCard from "@/components/feed/PostCard";
+import RightColumn from "@/components/feed/RightColumn";
+import Sidebar from "@/components/feed/Sidebar";
 import { requirePageUser } from "@/lib/guards";
-import { can, ROLE_LABEL } from "@/lib/permissions";
+import { can } from "@/lib/permissions";
+import { CATEGORIES, CATEGORY_LABEL, feedHref, TYPE_LABEL } from "@/lib/post-meta";
+import { listPosts, parseCategory, parseType } from "@/lib/posts";
+import Link from "next/link";
 
-export default async function HomePage() {
+export default async function FeedPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string; category?: string }>;
+}) {
   const user = await requirePageUser();
-  const actor = { id: user.id, role: user.role };
+  const sp = await searchParams;
+  const type = parseType(sp.type);
+  const category = parseCategory(sp.category);
+  const filtered = !!(type || category);
 
-  // Computed by the same can() helper the API routes use, so this list shows what the server will actually allow.
-  const abilities: [string, boolean][] = [
-    ["View posts, announcements, events and profiles", can(actor, "post:view")],
-    ["Create posts and announcements", can(actor, "post:create")],
-    ["Comment on posts", can(actor, "comment:create")],
-    ["Edit or delete your own posts", can(actor, "post:edit", { ownerId: user.id })],
-    ["Edit or delete other people's posts", can(actor, "post:edit", { ownerId: "someone-else" })],
-    ["Delete any comment", can(actor, "comment:delete")],
-    ["Pin announcements", can(actor, "post:pin")],
-    ["Open the admin dashboard", can(actor, "dashboard:admin")],
-    ["Manage user accounts and roles", can(actor, "user:manage")],
-    ["Create Developer accounts", can(actor, "user:create_developer")],
-    ["View system logs and settings", can(actor, "system:manage")],
-  ];
+  // Pinned posts get their own section on the unfiltered feed and are left out of the main list there.
+  const pinnedResult = filtered ? null : await listPosts({ user, pinned: "only", take: 20 });
+  const feed = await listPosts({ user, type, category, pinned: filtered ? "any" : "exclude" });
+
+  const canCompose = can({ id: user.id, role: user.role }, "post:create");
+  const heading = filtered
+    ? [type ? TYPE_LABEL[type] + "s" : null, category ? CATEGORY_LABEL[category] : null].filter(Boolean).join(" · ")
+    : "News Feed";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
-        <h1 className="text-2xl font-semibold text-navy-900">Welcome, {user.fullName}</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          The news feed, announcements and events are coming in the next build steps. This page confirms sign-in and
-          role-based access are working.
-        </p>
-        <h2 className="mb-3 mt-6 text-sm font-semibold uppercase tracking-wide text-slate-500">
-          What your role can do
-        </h2>
-        <ul className="divide-y divide-slate-100">
-          {abilities.map(([label, allowed]) => (
-            <li key={label} className="flex items-center justify-between py-2.5 text-sm">
-              <span className={allowed ? "text-slate-800" : "text-slate-400"}>{label}</span>
-              <span className={allowed ? "font-semibold text-emerald-600" : "text-slate-300"}>{allowed ? "Yes" : "No"}</span>
-            </li>
-          ))}
-        </ul>
+    <div className="grid gap-6 lg:grid-cols-[210px_minmax(0,1fr)_300px]">
+      <aside className="hidden lg:block">
+        <div className="sticky top-24">
+          <Sidebar type={type} category={category} />
+        </div>
+      </aside>
+
+      {/* Small screens: filters as a scrollable row of chips instead of the sidebar. */}
+      <div className="-mt-2 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+        {[{ label: "All", href: "/home", active: !filtered }, ...CATEGORIES.map((c) => ({ label: CATEGORY_LABEL[c], href: feedHref({ type, category: c }), active: category === c }))].map((c) => (
+          <Link key={c.label} href={c.href} className={`shrink-0 rounded-full px-3 py-1 text-sm ${c.active ? "bg-navy-800 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>
+            {c.label}
+          </Link>
+        ))}
+      </div>
+
+      <section className="min-w-0 space-y-4">
+        <h1 className="text-xl font-semibold text-navy-900">{heading}</h1>
+        {canCompose && <Composer authorName={user.fullName} />}
+
+        {pinnedResult && pinnedResult.posts.length > 0 && (
+          <div className="space-y-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pinned</h2>
+            {pinnedResult.posts.map((p) => (
+              <PostCard key={p.id} post={p} />
+            ))}
+          </div>
+        )}
+
+        <FeedList
+          key={feed.posts.map((p) => p.id + p.updatedAt).join("|")}
+          initialPosts={feed.posts}
+          initialCursor={feed.nextCursor}
+          type={type}
+          category={category}
+          excludePinned={!filtered}
+        />
       </section>
 
-      <aside className="h-fit rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Your account</h2>
-        <dl className="mt-4 space-y-3 text-sm">
-          <div><dt className="text-slate-500">Employee ID</dt><dd className="font-medium">{user.employeeId}</dd></div>
-          <div><dt className="text-slate-500">Email</dt><dd className="font-medium break-all">{user.email}</dd></div>
-          <div><dt className="text-slate-500">Department</dt><dd className="font-medium">{user.department ?? "Not set"}</dd></div>
-          <div><dt className="text-slate-500">Position</dt><dd className="font-medium">{user.position ?? "Not set"}</dd></div>
-          <div><dt className="text-slate-500">Role</dt><dd className="font-medium">{ROLE_LABEL[user.role]}</dd></div>
-        </dl>
+      <aside className="min-w-0 lg:block">
+        <div className="lg:sticky lg:top-24">
+          <RightColumn />
+        </div>
       </aside>
     </div>
   );

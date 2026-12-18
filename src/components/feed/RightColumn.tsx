@@ -1,0 +1,86 @@
+import { db } from "@/lib/db";
+import { CATEGORY_LABEL, formatWhen } from "@/lib/post-meta";
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+const Empty = ({ text }: { text: string }) => <p className="text-sm text-slate-400">{text}</p>;
+
+export default async function RightColumn() {
+  const [pinned, events, updates] = await Promise.all([
+    db.post.findMany({
+      where: { deletedAt: null, type: "ANNOUNCEMENT", pinnedAt: { not: null } },
+      orderBy: { pinnedAt: "desc" },
+      take: 5,
+      select: { id: true, title: true, body: true, category: true },
+    }),
+    db.event.findMany({
+      where: { startsAt: { gte: new Date() } },
+      orderBy: { startsAt: "asc" },
+      take: 5,
+      select: { id: true, title: true, startsAt: true, location: true },
+    }),
+    db.post.findMany({
+      where: { deletedAt: null, type: "UPDATE" },
+      orderBy: { publishedAt: "desc" },
+      take: 5,
+      select: { id: true, title: true, publishedAt: true },
+    }),
+  ]);
+
+  return (
+    <div className="space-y-4">
+      <Card title="Pinned announcements">
+        {pinned.length === 0 ? (
+          <Empty text="No pinned announcements." />
+        ) : (
+          <ul className="space-y-3">
+            {pinned.map((p) => (
+              <li key={p.id} className="text-sm">
+                <p className="font-medium text-navy-900">📌 {p.title ?? p.body.slice(0, 60)}</p>
+                {p.category && <p className="text-xs text-slate-500">{CATEGORY_LABEL[p.category]}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card title="Upcoming events">
+        {events.length === 0 ? (
+          <Empty text="No upcoming events." />
+        ) : (
+          <ul className="space-y-3">
+            {events.map((e) => (
+              <li key={e.id} className="text-sm">
+                <p className="font-medium text-navy-900">{e.title}</p>
+                <p className="text-xs text-slate-500" suppressHydrationWarning>
+                  {formatWhen(e.startsAt.toISOString())}
+                  {e.location ? ` · ${e.location}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card title="Recent updates">
+        {updates.length === 0 ? (
+          <Empty text="No updates yet." />
+        ) : (
+          <ul className="space-y-3">
+            {updates.map((u) => (
+              <li key={u.id} className="text-sm">
+                <p className="font-medium text-navy-900">{u.title}</p>
+                <p className="text-xs text-slate-500" suppressHydrationWarning>{formatWhen(u.publishedAt.toISOString())}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}

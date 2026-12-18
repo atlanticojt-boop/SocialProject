@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { ApiError, withApi } from "@/lib/api";
+import { logActivity } from "@/lib/audit";
+import { requirePermission } from "@/lib/guards";
+import { removeUploads, saveUploads } from "@/lib/media";
+import { can } from "@/lib/permissions";
+import { createPostSchema, listPosts, parseCategory, parseType, postInclude, toDTO } from "@/lib/posts";
+import { db } from "@/lib/db";
+import { assertSameOrigin, clientIp } from "@/lib/security";
+
+const MAX_REQUEST_BYTES = 130 * 1024 * 1024;
+
+// Feed pages for "Load more".
+export const GET = withApi(async (req) => {
+  const user = await requirePermission("post:view");
+  const url = new URL(req.url);
+  const result = await listPosts({
+    user,
+    category: parseCategory(url.searchParams.get("category")),
+    type: parseType(url.searchParams.get("type")),
+    cursor: url.searchParams.get("cursor") ?? undefined,
+    pinned: url.searchParams.get("excludePinned") === "1" ? "exclude" : "any",
+  });
+  return NextResponse.json(result);
+});
+
+// Create a post. Sent as multipart/form-data so photos and videos can be attached.
+export const POST = withApi(async (req) => {
+  assertSameOrigin(req);
+  const user = await requirePermission("post:create");
+
+  const length = Number(req.headers.get("content-length") ?? 0);
+  if (length > MAX_REQUEST_BYTES) throw new ApiError(413, "The upload is too large.");
+
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    throw new ApiError(400, "Invalid form data.");
+  }
+
+  const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length > 0 && !can(user, "media:upload")) {
+    throw new ApiError(403, "You do not have permission to upload files.");
+  }
+
+  const text = (k: string) => {
+    const v = form.get(k);
+    return typeof v === "string" && v !== "" ? v : undefined;
+  };
+  const input = createPostSchema.parse({
+    type: text("type"),
+    category: text("category"),
+    title: text("title"),
+    body: text("body") ?? "",
+    isImportant: text("isImportant") === "true",
+  });
+
+  const category = input.category ?? (input.type === "POST" ? undefined : "GENERAL");
+  const saved = await saveUploads(files);
+  let row;
+  try {
+    row = await db.post.create({
+      data: {
+        authorId: user.id,
+        type: input.type,
+        category,
+        title: input.title,
+        body: input.body,
+        isImportant: input.type === "POST" ? false : input.isImportant,
+        media: { create: saved },
+      },
+      include: postInclude,
+    });
+  } catch (e) {
+    await removeUploads(saved.map((s) => s.storageKey));
+    throw e;
+  }
+
+  await logActivity({
+    actorId: user.id,
+    action: "post.create",
+    entityType: "post",
+    entityId: row.id,
+    metadata: { type: row.type, category: row.category, files: saved.length },
+    ipAddress: clientIp(req),
+  });
+  return NextResponse.json({ post: toDTO(row, user) }, { status: 201 });
+});

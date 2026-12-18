@@ -20,10 +20,10 @@ export async function readJson(req: Request): Promise<unknown> {
 }
 
 // Wraps a route handler so every error becomes a consistent JSON response.
-export function withApi(handler: (req: Request) => Promise<Response>) {
-  return async (req: Request): Promise<Response> => {
+export function withApi<C = unknown>(handler: (req: Request, ctx: C) => Promise<Response>) {
+  return async (req: Request, ctx: C): Promise<Response> => {
     try {
-      return await handler(req);
+      return await handler(req, ctx);
     } catch (e) {
       if (e instanceof ApiError) {
         return NextResponse.json({ error: e.message, fieldErrors: e.fieldErrors }, { status: e.status });
