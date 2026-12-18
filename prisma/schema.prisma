@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────── Enums ─────────
+
+enum RoleName {
+  DEVELOPER
+  ADMIN
+  EMPLOYEE
+}
+
+enum PostType {
+  POST
+  ANNOUNCEMENT
+  UPDATE
+}
+
+enum PostCategory {
+  GENERAL
+  HR
+  OPERATIONS
+  EVENTS
+  REMINDER
+  EMERGENCY
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+enum NotificationType {
+  ANNOUNCEMENT_PUBLISHED
+  UPDATE_POSTED
+  ANNOUNCEMENT_PINNED
+  IMPORTANT_UPDATE
+  EVENT_CREATED
+}
+
+// ───────── Accounts ─────────
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        RoleName @unique
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model Department {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("departments")
+}
+
+model User {
+  id                 String      @id @default(cuid())
+  employeeId         String      @unique
+  email              String      @unique
+  passwordHash       String
+  fullName           String
+  position           String?
+  avatarKey          String?
+  roleId             Int
+  role               Role        @relation(fields: [roleId], references: [id])
+  departmentId       Int?
+  department         Department? @relation(fields: [departmentId], references: [id])
+  isActive           Boolean     @default(true)
+  mustChangePassword Boolean     @default(true)
+  hideContactInfo    Boolean     @default(false) // privacy setting for profile viewers
+  failedLoginCount   Int         @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  createdById        String?
+  createdBy          User?       @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers       User[]      @relation("UserCreatedBy")
+
+  sessions      Session[]
+  posts         Post[]         @relation("PostAuthor")
+  pinnedPosts   Post[]         @relation("PostPinnedBy")
+  comments      Comment[]
+  events        Event[]
+  notifications Notification[]
+  activityLogs  ActivityLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([roleId])
+  @@index([departmentId])
+  @@index([isActive])
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique // SHA-256 of the cookie token; raw token is never stored
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  ipAddress  String?
+  expiresAt  DateTime
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// ───────── Content ─────────
+
+model Post {
+  id          String        @id @default(cuid())
+  authorId    String
+  author      User          @relation("PostAuthor", fields: [authorId], references: [id])
+  type        PostType      @default(POST)
+  category    PostCategory? // used for announcements/updates
+  title       String?
+  body        String
+  isImportant Boolean       @default(false) // triggers "important update" notification
+  pinnedAt    DateTime?
+  pinnedById  String?
+  pinnedBy    User?         @relation("PostPinnedBy", fields: [pinnedById], references: [id], onDelete: SetNull)
+  publishedAt DateTime      @default(now())
+  deletedAt   DateTime? // soft delete
+
+  media         PostMedia[]
+  comments      Comment[]
+  events        Event[]
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([publishedAt(sort: Desc)])
+  @@index([type, category])
+  @@index([pinnedAt])
+  @@index([authorId])
+  @@index([deletedAt])
+  @@map("posts")
+}
+
+model PostMedia {
+  id         String    @id @default(cuid())
+  postId     String
+  post       Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  kind       MediaKind
+  storageKey String    @unique // random server-generated name, never the user's filename
+  mimeType   String
+  sizeBytes  Int
+  position   Int       @default(0)
+  createdAt  DateTime  @default(now())
+
+  @@index([postId, position])
+  @@map("post_media")
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  postId    String
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id])
+  body      String
+  deletedAt DateTime? // soft delete (moderation)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([postId, createdAt])
+  @@index([authorId])
+  @@map("comments")
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  location    String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  postId      String?
+  post        Post?    @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startsAt])
+  @@map("events")
+}
+
+// ───────── Notifications & audit ─────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String?
+  postId    String?
+  post      Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  eventId   String?
+  event     Event?           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String // e.g. "auth.login", "post.create", "user.deactivate"
+  entityType String?
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([action])
+  @@index([createdAt(sort: Desc)])
+  @@map("activity_logs")
+}
