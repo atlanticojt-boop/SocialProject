@@ -3,6 +3,7 @@ import { ApiError, withApi } from "@/lib/api";
 import { logActivity } from "@/lib/audit";
 import { requirePermission } from "@/lib/guards";
 import { removeUploads, saveUploads } from "@/lib/media";
+import { notifyAll } from "@/lib/notifications";
 import { can } from "@/lib/permissions";
 import { createPostSchema, listPosts, parseCategory, parseType, postInclude, toDTO } from "@/lib/posts";
 import { db } from "@/lib/db";
@@ -85,5 +86,16 @@ export const POST = withApi(async (req) => {
     metadata: { type: row.type, category: row.category, files: saved.length },
     ipAddress: clientIp(req),
   });
+  // Plain posts do not notify anyone. Announcements and updates do; "important" ones are flagged as such.
+  if (row.type !== "POST") {
+    const label = row.type === "ANNOUNCEMENT" ? "New announcement" : "New update";
+    await notifyAll({
+      actorId: user.id,
+      type: row.isImportant ? "IMPORTANT_UPDATE" : row.type === "ANNOUNCEMENT" ? "ANNOUNCEMENT_PUBLISHED" : "UPDATE_POSTED",
+      title: row.isImportant ? `Important: ${row.title}` : `${label}: ${row.title}`,
+      body: row.body,
+      postId: row.id,
+    });
+  }
   return NextResponse.json({ post: toDTO(row, user) }, { status: 201 });
 });

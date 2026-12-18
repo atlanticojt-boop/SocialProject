@@ -84,12 +84,12 @@ export default function CommentSection({ postId, canComment, onCountChange }: Pr
         <ul className="space-y-3">
           {comments.map((c) => (
             <li key={c.id} className="flex gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy-100 text-xs font-semibold text-navy-700">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-emerald-800">
                 {initials(c.author.fullName)}
               </div>
               <div className="min-w-0 flex-1 rounded-xl bg-slate-50 px-3 py-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-sm font-semibold text-navy-900">
+                  <p className="text-sm font-semibold text-emerald-950">
                     {c.author.fullName}
                     {c.author.position && <span className="ml-1.5 text-xs font-normal text-slate-500">{c.author.position}</span>}
                   </p>
@@ -114,9 +114,9 @@ export default function CommentSection({ postId, canComment, onCountChange }: Pr
             onChange={(e) => setText(e.target.value)}
             maxLength={1000}
             placeholder="Write a comment…"
-            className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-navy-400"
+            className="min-w-0 flex-1 rounded-lg border border-emerald-900/15 px-3 py-1.5 text-sm outline-none focus:border-emerald-400"
           />
-          <button type="submit" disabled={busy || !text.trim()} className="rounded-lg bg-navy-800 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
+          <button type="submit" disabled={busy || !text.trim()} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
             {busy ? "…" : "Comment"}
           </button>
         </form>

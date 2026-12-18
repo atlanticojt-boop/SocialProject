@@ -2,7 +2,6 @@ import Composer from "@/components/feed/Composer";
 import FeedList from "@/components/feed/FeedList";
 import PostCard from "@/components/feed/PostCard";
 import RightColumn from "@/components/feed/RightColumn";
-import Sidebar from "@/components/feed/Sidebar";
 import { requirePageUser } from "@/lib/guards";
 import { can } from "@/lib/permissions";
 import { CATEGORIES, CATEGORY_LABEL, feedHref, TYPE_LABEL } from "@/lib/post-meta";
@@ -30,24 +29,18 @@ export default async function FeedPage({
     : "News Feed";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[210px_minmax(0,1fr)_300px]">
-      <aside className="hidden lg:block">
-        <div className="sticky top-24">
-          <Sidebar type={type} category={category} />
-        </div>
-      </aside>
-
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       {/* Small screens: filters as a scrollable row of chips instead of the sidebar. */}
       <div className="-mt-2 flex gap-2 overflow-x-auto pb-1 lg:hidden">
         {[{ label: "All", href: "/home", active: !filtered }, ...CATEGORIES.map((c) => ({ label: CATEGORY_LABEL[c], href: feedHref({ type, category: c }), active: category === c }))].map((c) => (
-          <Link key={c.label} href={c.href} className={`shrink-0 rounded-full px-3 py-1 text-sm ${c.active ? "bg-navy-800 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>
+          <Link key={c.label} href={c.href} className={`shrink-0 rounded-full px-3 py-1 text-sm ${c.active ? "bg-emerald-700 text-white" : "bg-white text-slate-700 ring-1 ring-emerald-900/10"}`}>
             {c.label}
           </Link>
         ))}
       </div>
 
       <section className="min-w-0 space-y-4">
-        <h1 className="text-xl font-semibold text-navy-900">{heading}</h1>
+        <h1 className="text-xl font-semibold text-emerald-950">{heading}</h1>
         {canCompose && <Composer authorName={user.fullName} />}
 
         {pinnedResult && pinnedResult.posts.length > 0 && (

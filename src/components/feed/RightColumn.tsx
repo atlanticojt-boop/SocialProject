@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { CATEGORY_LABEL, formatWhen } from "@/lib/post-meta";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+    <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10">
       <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
       {children}
     </section>
@@ -43,7 +44,7 @@ export default async function RightColumn() {
           <ul className="space-y-3">
             {pinned.map((p) => (
               <li key={p.id} className="text-sm">
-                <p className="font-medium text-navy-900">📌 {p.title ?? p.body.slice(0, 60)}</p>
+                <Link href={`/posts/${p.id}`} className="font-medium text-emerald-950 hover:underline">📌 {p.title ?? p.body.slice(0, 60)}</Link>
                 {p.category && <p className="text-xs text-slate-500">{CATEGORY_LABEL[p.category]}</p>}
               </li>
             ))}
@@ -57,7 +58,7 @@ export default async function RightColumn() {
           <ul className="space-y-3">
             {events.map((e) => (
               <li key={e.id} className="text-sm">
-                <p className="font-medium text-navy-900">{e.title}</p>
+                <Link href="/events" className="font-medium text-emerald-950 hover:underline">{e.title}</Link>
                 <p className="text-xs text-slate-500" suppressHydrationWarning>
                   {formatWhen(e.startsAt.toISOString())}
                   {e.location ? ` · ${e.location}` : ""}
@@ -74,7 +75,7 @@ export default async function RightColumn() {
           <ul className="space-y-3">
             {updates.map((u) => (
               <li key={u.id} className="text-sm">
-                <p className="font-medium text-navy-900">{u.title}</p>
+                <Link href={`/posts/${u.id}`} className="font-medium text-emerald-950 hover:underline">{u.title}</Link>
                 <p className="text-xs text-slate-500" suppressHydrationWarning>{formatWhen(u.publishedAt.toISOString())}</p>
               </li>
             ))}

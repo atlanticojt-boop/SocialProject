@@ -82,9 +82,9 @@ export default function Composer({ authorName }: { authorName: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+    <form onSubmit={submit} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10">
       <div className="flex gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-800 text-sm font-semibold text-white">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-semibold text-white">
           {initials(authorName)}
         </div>
         <div className="min-w-0 flex-1 space-y-3">
@@ -94,7 +94,7 @@ export default function Composer({ authorName }: { authorName: string }) {
               onChange={(e) => setTitle(e.target.value)}
               maxLength={150}
               placeholder="Title"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium outline-none focus:border-navy-400"
+              className="w-full rounded-lg border border-emerald-900/15 px-3 py-2 text-sm font-medium outline-none focus:border-emerald-400"
             />
           )}
           <textarea
@@ -103,7 +103,7 @@ export default function Composer({ authorName }: { authorName: string }) {
             maxLength={5000}
             rows={3}
             placeholder={type === "ANNOUNCEMENT" ? "Write an announcement…" : type === "UPDATE" ? "Share an update…" : "Share something with the company…"}
-            className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-navy-400"
+            className="w-full resize-y rounded-lg border border-emerald-900/15 px-3 py-2 text-sm outline-none focus:border-emerald-400"
           />
 
           {files.length > 0 && (
@@ -122,12 +122,12 @@ export default function Composer({ authorName }: { authorName: string }) {
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <select value={type} onChange={(e) => setType(e.target.value as PostTypeName)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm">
+            <select value={type} onChange={(e) => setType(e.target.value as PostTypeName)} className="rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-sm">
               {POST_TYPES.map((t) => (
                 <option key={t} value={t}>{TYPE_LABEL[t]}</option>
               ))}
             </select>
-            <select value={category} onChange={(e) => setCategory(e.target.value as CategoryName | "")} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm">
+            <select value={category} onChange={(e) => setCategory(e.target.value as CategoryName | "")} className="rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-sm">
               <option value="">{needsTitle ? "General (default)" : "No category"}</option>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>
@@ -140,13 +140,13 @@ export default function Composer({ authorName }: { authorName: string }) {
               </label>
             )}
             <input ref={fileRef} type="file" multiple accept={ACCEPT_ATTR} onChange={(e) => addFiles(e.target.files)} className="hidden" />
-            <button type="button" onClick={() => fileRef.current?.click()} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+            <button type="button" onClick={() => fileRef.current?.click()} className="rounded-lg border border-emerald-900/15 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
               Photo / Video
             </button>
             <button
               type="submit"
               disabled={loading || !body.trim()}
-              className="ml-auto rounded-lg bg-gold-500 px-4 py-1.5 text-sm font-semibold text-navy-900 transition hover:bg-gold-400 disabled:opacity-50"
+              className="ml-auto rounded-lg bg-lime-400 px-4 py-1.5 text-sm font-semibold text-emerald-950 transition hover:bg-lime-300 disabled:opacity-50"
             >
               {loading ? "Publishing…" : "Publish"}
             </button>

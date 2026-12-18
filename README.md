@@ -1,6 +1,6 @@
 # Atlantic Connect — Atlantic Grains Inc. internal social network
 
-Status: **Step 3 of 6 — posts, uploads, comments, pinning and the feed UI**. Events and notifications, dashboards and tests follow.
+Status: **Step 5 of 6 — dashboards, user management, activity logs, settings and the green theme.** Final tests and hardening follow.
 
 ## Setup (after step 1 is working)
 ```powershell
@@ -68,10 +68,46 @@ To restore the original demo accounts (this erases ALL data): `npx prisma migrat
 5. Try to pin a normal post: no Pin option appears (announcements only).
 6. In Prisma Studio, `activity_logs` shows `comment.create`, `comment.delete`, `post.pin`, `post.unpin`.
 
+## What step 4 adds
+- **Events** (`/events`): Developer and Admin can create events (title, start, optional end, location, description). Developer can edit or delete any event; Admin only their own. Everyone can view. Events that are still running count as upcoming, finished ones move to "Past events". The right column of the feed links here.
+- **Notifications**: the bell in the header shows the unread count (checked again every minute) and a list of the latest 30. Everyone except the author is notified when an announcement or update is published, when an update/announcement is marked Important, when an announcement is pinned, and when an event is created. Plain posts do not notify. Clicking a notification marks it read and opens the post or the events page. "Mark all as read" is available. People only ever see their own notifications.
+- **Profiles** (`/people`, `/people/:id`): searchable directory (name, position, department) and a profile page with department, role, recent posts, and email + employee ID. Under "My profile" you can hide your email and employee ID from other employees. Admins, Developers and you still see them.
+- **Full post page** (`/posts/:id`): the "View Full Post" link on each post, with the comments already open.
+- The sidebar now lives in the shared layout, so it is on every page; on small screens a row of links replaces it.
+- Not included yet: profile photos (initials are shown instead) and editing someone's name, position or role. Those come with user management in step 5.
+
+### Manual test checklist (4)
+1. Developer: create an event for tomorrow. It appears under Upcoming and in the feed's right column.
+2. Employee: the event is visible but there is no "New event" form and no Edit/Delete. The bell shows a number.
+3. Employee: open the bell, click the notification (opens the events page, the badge drops by one). Try "Mark all as read".
+4. Developer: publish an announcement, then pin it. Employee gets two notifications. Publish an Important update: its notification is flagged "Important".
+5. Admin: edit an event created by Admin (allowed); an event created by Developer shows no Edit/Delete for Admin, and `PATCH /api/events/:id` returns 403.
+6. Employee: People → open the Developer's profile. Then, as the Developer, tick "Hide my email and employee ID" on My profile; as the Employee, the Developer's email is now hidden; as Admin it is still visible.
+7. Delete an announcement that has notifications: its notifications disappear from the bell.
+
+## What step 5 adds
+
+- **Green theme.** New palette (forest green header and sidebar, lime accents, soft mint background) across every page, including login.
+- **Dashboard** (`/dashboard`, Admin and Developer): totals, posts in the last 7 days, latest posts and comments. Developers also see system health (live sessions, sign-ins, failed sign-ins and locked accounts in the last 24 hours) and recent activity.
+- **User management** (`/users`, Developer only): create accounts with a one-time temporary password, edit name, position, department and role, deactivate or reactivate, unlock, and reset passwords. Role changes and deactivation sign the person out immediately. You cannot change or deactivate yourself, and the last active Developer cannot be removed.
+- **Activity logs** (`/logs`, Developer only): filter by area (sign-in, posts, comments, events, accounts) or search by person. Passwords are never logged.
+- **Settings** (`/settings`, Developer only): security and upload limits for reference, data counts, and a button to clear expired sessions.
+- No new package and no database migration.
+
+### Manual test checklist (5)
+
+1. Developer: open Users, Add user (role Employee). Copy the temporary password, sign in as that user in a private window, and confirm you are asked to change the password.
+2. Developer: Edit that user and change the role to Admin. The user is signed out; after signing in again, a Dashboard link appears.
+3. Developer: Reset password for that user, then Deactivate. Sign-in must now fail.
+4. Developer: try to deactivate your own account. It must be refused.
+5. Admin: Dashboard opens. Users, Activity logs and Settings must redirect to the feed, and `/api/users` must return 403.
+6. Employee: no Management section in the sidebar; `/dashboard` redirects to the feed.
+7. Developer: Activity logs show the account actions above. Try the filters and the search box.
+
 ## Build order
 1. Data layer ✔
 2. Auth, sessions, RBAC ✔
 3. Posts, media upload, comments, pinning, feed UI ✔
-4. Announcements, events, notifications, profiles ← next
-5. Admin and developer dashboards, user management, activity logs
+4. Events, notifications, profiles ✔
+5. Admin and developer dashboards, user management, activity logs ← next
 6. Permission tests per role, final README

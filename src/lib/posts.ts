@@ -56,15 +56,17 @@ export async function listPosts(opts: {
   user: SessionUser;
   category?: CategoryName;
   type?: PostTypeName;
+  authorId?: string;
   cursor?: string;
   pinned?: "only" | "exclude" | "any";
   take?: number;
 }) {
-  const { user, category, type, cursor, pinned = "any", take = PAGE_SIZE } = opts;
+  const { user, category, type, authorId, cursor, pinned = "any", take = PAGE_SIZE } = opts;
   const where: Prisma.PostWhereInput = {
     deletedAt: null,
     ...(category ? { category } : {}),
     ...(type ? { type } : {}),
+    ...(authorId ? { authorId } : {}),
     ...(pinned === "exclude" ? { pinnedAt: null } : {}),
     ...(pinned === "only" ? { pinnedAt: { not: null } } : {}),
   };

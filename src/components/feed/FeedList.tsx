@@ -41,7 +41,7 @@ export default function FeedList({ initialPosts, initialCursor, type, category, 
 
   if (posts.length === 0) {
     return (
-      <div className="rounded-2xl bg-white p-10 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-200">
+      <div className="rounded-2xl bg-white p-10 text-center text-sm text-slate-500 shadow-sm ring-1 ring-emerald-900/10">
         Nothing here yet.
       </div>
     );

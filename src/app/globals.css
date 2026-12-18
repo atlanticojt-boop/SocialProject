@@ -7,5 +7,27 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply text-slate-900 antialiased;
+  background-color: #f1f7f3;
+  background-image:
+    radial-gradient(60rem 28rem at 100% -10%, rgba(52, 211, 153, 0.14), transparent 60%),
+    radial-gradient(40rem 24rem at -10% 0%, rgba(163, 230, 53, 0.10), transparent 60%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: #a7f3d0;
+  color: #022c22;
+}
+
+:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

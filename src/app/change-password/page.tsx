@@ -6,8 +6,8 @@ export default async function ChangePasswordPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl ring-1 ring-slate-200">
-        <h1 className="text-2xl font-semibold text-navy-900">Set a new password</h1>
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl ring-1 ring-emerald-900/10">
+        <h1 className="text-2xl font-semibold text-emerald-950">Set a new password</h1>
         <p className="mb-6 mt-1 text-sm text-slate-500">
           {user.mustChangePassword
             ? "For your security, you must choose a new password before continuing."

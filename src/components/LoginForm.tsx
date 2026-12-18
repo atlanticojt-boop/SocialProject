@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const inputCls =
-  "w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-navy-500 focus:ring-2 focus:ring-navy-200";
+  "w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -52,7 +52,7 @@ export default function LoginForm() {
         <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
         <div className="relative">
           <input id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" required className={inputCls + " pr-16"} />
-          <button type="button" onClick={() => setShow((s) => !s)} className="absolute inset-y-0 right-3 text-xs font-medium text-navy-600 hover:text-navy-800">
+          <button type="button" onClick={() => setShow((s) => !s)} className="absolute inset-y-0 right-3 text-xs font-medium text-emerald-700 hover:text-emerald-700">
             {show ? "Hide" : "Show"}
           </button>
         </div>
@@ -60,7 +60,7 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={loading}
-        className="w-full rounded-xl bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? "Signing in…" : "Sign in"}
       </button>

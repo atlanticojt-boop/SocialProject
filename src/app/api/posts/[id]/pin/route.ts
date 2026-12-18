@@ -3,6 +3,7 @@ import { ApiError, readJson, withApi } from "@/lib/api";
 import { logActivity } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/guards";
+import { notifyAll } from "@/lib/notifications";
 import { pinSchema, postInclude, toDTO } from "@/lib/posts";
 import { assertSameOrigin, clientIp } from "@/lib/security";
 
@@ -31,5 +32,8 @@ export const POST = withApi<Ctx>(async (req, ctx) => {
     entityId: id,
     ipAddress: clientIp(req),
   });
+  if (pinned && !post.pinnedAt) {
+    await notifyAll({ actorId: user.id, type: "ANNOUNCEMENT_PINNED", title: `Pinned: ${row.title}`, body: row.body, postId: row.id });
+  }
   return NextResponse.json({ post: toDTO(row, user) });
 });

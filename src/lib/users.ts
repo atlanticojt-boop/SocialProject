@@ -1,0 +1,56 @@
+import { randomInt } from "crypto";
+import { z } from "zod";
+import { ROLE_OPTIONS } from "./user-meta";
+
+const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz";
+const DIGITS = "23456789";
+const pick = (set: string) => set[randomInt(set.length)];
+
+// 14 characters, always with letters and digits, so it satisfies the password rule.
+// Ambiguous characters (0/O, 1/l/I) are left out because admins read these out loud or type them.
+export function generateTempPassword(): string {
+  const all = LETTERS + DIGITS;
+  const chars = [pick(LETTERS), pick(LETTERS), pick(LETTERS), pick(DIGITS), pick(DIGITS)];
+  while (chars.length < 14) chars.push(pick(all));
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
+}
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Use at most ${max} characters.`)
+    .transform((v) => (v === "" ? null : v))
+    .nullable()
+    .optional();
+
+const fullName = z.string().trim().min(2, "Enter the full name.").max(120);
+const departmentId = z.number().int().positive().nullable().optional();
+const role = z.enum(ROLE_OPTIONS);
+
+export const createUserSchema = z.object({
+  fullName,
+  email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
+  employeeId: z
+    .string()
+    .trim()
+    .min(3, "Use at least 3 characters.")
+    .max(32)
+    .regex(/^[A-Za-z0-9-]+$/, "Use letters, numbers and dashes only."),
+  position: optionalText(120),
+  departmentId,
+  role,
+});
+
+export const updateUserSchema = z.object({
+  fullName: fullName.optional(),
+  position: optionalText(120),
+  departmentId,
+  role: role.optional(),
+  isActive: z.boolean().optional(),
+  unlock: z.boolean().optional(),
+});

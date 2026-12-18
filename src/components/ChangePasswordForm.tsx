@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 type FieldErrors = Record<string, string[] | undefined>;
 
 const inputCls =
-  "w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-navy-500 focus:ring-2 focus:ring-navy-200";
+  "w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200";
 
 function Field({ id, label, errors, hint }: { id: string; label: string; errors?: string[]; hint?: string }) {
   return (
@@ -69,7 +69,7 @@ export default function ChangePasswordForm() {
       <button
         type="submit"
         disabled={loading}
-        className="w-full rounded-xl bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? "Saving…" : "Save new password"}
       </button>

@@ -22,8 +22,8 @@ export default async function AccessPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
-        <h1 className="text-2xl font-semibold text-navy-900">My access</h1>
+      <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-emerald-900/10 lg:col-span-2">
+        <h1 className="text-2xl font-semibold text-emerald-950">My access</h1>
         <p className="mt-1 text-sm text-slate-500">
           What {user.fullName} can do, computed by the same permission check the server uses. Handy for testing each role.
         </p>
@@ -40,7 +40,7 @@ export default async function AccessPage() {
         </ul>
       </section>
 
-      <aside className="h-fit rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <aside className="h-fit rounded-2xl bg-white p-6 shadow-sm ring-1 ring-emerald-900/10">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Your account</h2>
         <dl className="mt-4 space-y-3 text-sm">
           <div><dt className="text-slate-500">Employee ID</dt><dd className="font-medium">{user.employeeId}</dd></div>
