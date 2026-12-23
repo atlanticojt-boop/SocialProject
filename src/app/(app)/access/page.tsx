@@ -8,7 +8,9 @@ export default async function AccessPage() {
   // Computed by the same can() helper the API routes use, so this list shows what the server will actually allow.
   const abilities: [string, boolean][] = [
     ["View posts, announcements, events and profiles", can(actor, "post:view")],
-    ["Create posts and announcements", can(actor, "post:create")],
+    ["Create posts", can(actor, "post:create")],
+    ["Publish posts without approval", can(actor, "post:approve")],
+    ["Create announcements and updates", can(actor, "post:approve")],
     ["Comment on posts", can(actor, "comment:create")],
     ["Edit or delete your own posts", can(actor, "post:edit", { ownerId: user.id })],
     ["Edit or delete other people's posts", can(actor, "post:edit", { ownerId: "someone-else" })],

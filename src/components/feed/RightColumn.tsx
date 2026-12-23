@@ -7,16 +7,23 @@ import { CATEGORY_LABEL, formatWhen } from "@/lib/post-meta";
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10">
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
+      <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-700">{title}</h2>
       {children}
     </section>
   );
 }
 
+const SeeMore = ({ href }: { href: string }) => (
+  <Link href={href} className="mt-3 block border-t border-slate-100 pt-3 text-center text-sm font-semibold text-emerald-700 hover:underline">
+    See more →
+  </Link>
+);
+
 const Empty = ({ text }: { text: string }) => <p className="text-sm text-slate-400">{text}</p>;
 
 export default async function RightColumn() {
   const user = await requirePageUser();
+  const now = new Date();
   const [pinned, events, updates] = await Promise.all([
     db.post.findMany({
       where: { deletedAt: null, AND: [audience(user)], status: "APPROVED", type: "ANNOUNCEMENT", pinnedAt: { not: null } },
@@ -25,7 +32,8 @@ export default async function RightColumn() {
       select: { id: true, title: true, body: true, category: true },
     }),
     db.event.findMany({
-      where: { startsAt: { gte: new Date() } },
+      // An event that has started but not ended yet still counts as upcoming (same rule as /events).
+      where: { OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }] },
       orderBy: { startsAt: "asc" },
       take: 5,
       select: { id: true, title: true, startsAt: true, location: true },
@@ -53,6 +61,7 @@ export default async function RightColumn() {
             ))}
           </ul>
         )}
+        <SeeMore href="/home?type=ANNOUNCEMENT" />
       </Card>
       <Card title="Upcoming events">
         {events.length === 0 ? (
@@ -61,7 +70,7 @@ export default async function RightColumn() {
           <ul className="space-y-3">
             {events.map((e) => (
               <li key={e.id} className="text-sm">
-                <Link href="/events" className="font-medium text-emerald-950 hover:underline">{e.title}</Link>
+                <Link href={`/events#event-${e.id}`} className="font-medium text-emerald-950 hover:underline">{e.title}</Link>
                 <p className="text-xs text-slate-500" suppressHydrationWarning>
                   {formatWhen(e.startsAt.toISOString())}
                   {e.location ? ` · ${e.location}` : ""}
@@ -70,6 +79,7 @@ export default async function RightColumn() {
             ))}
           </ul>
         )}
+        <SeeMore href="/events" />
       </Card>
       <Card title="Recent updates">
         {updates.length === 0 ? (
@@ -84,6 +94,7 @@ export default async function RightColumn() {
             ))}
           </ul>
         )}
+        <SeeMore href="/home?type=UPDATE" />
       </Card>
     </div>
   );

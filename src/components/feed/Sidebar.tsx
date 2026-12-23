@@ -9,11 +9,11 @@ import { CATEGORIES, CATEGORY_LABEL, feedHref } from "@/lib/post-meta";
 const item = (active: boolean) =>
   `block rounded-lg border-l-4 px-3 py-2 text-sm transition ${
     active
-      ? "border-lime-400 bg-emerald-700 font-semibold text-white shadow-sm"
-      : "border-transparent text-slate-700 hover:bg-emerald-50 hover:text-emerald-900"
+      ? "border-lime-600 bg-[#c5dccd] font-semibold text-[#12352a]"
+      : "border-transparent text-[#1f4d3c] hover:bg-[#d2e5d8] hover:text-[#12352a]"
   }`;
 
-const heading = "mb-2 px-3 text-xs font-semibold text-emerald-800/70";
+const heading = "mb-2 px-3 text-sm font-bold text-[#2f6b52]";
 
 export default function Sidebar({ userId, role }: { userId: string; role: RoleName }) {
   const pathname = usePathname();
@@ -25,7 +25,7 @@ export default function Sidebar({ userId, role }: { userId: string; role: RoleNa
   const showManagement = can(actor, "dashboard:admin") || can(actor, "user:manage") || can(actor, "system:manage");
 
   return (
-    <nav className="space-y-6 rounded-2xl bg-white/80 p-3 shadow-sm ring-1 ring-emerald-900/10 backdrop-blur" aria-label="Sidebar">
+    <nav className="space-y-6 rounded-2xl bg-[#e0ebe4] p-3 shadow-sm ring-1 ring-emerald-900/10" aria-label="Sidebar">
       <div className="space-y-1">
         <Link href="/home" className={item(onFeed && !type && !category)}>News Feed</Link>
         <Link href={feedHref({ type: "ANNOUNCEMENT" })} className={item(onFeed && type === "ANNOUNCEMENT" && !category)}>Announcements</Link>

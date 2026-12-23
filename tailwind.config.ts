@@ -4,7 +4,17 @@ const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // Slightly larger small text for readability.
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.15rem" }],
+        sm: ["0.9375rem", { lineHeight: "1.4rem" }],
+      },
       colors: {
+        // Darker muted grays: the defaults are too faint on white.
+        slate: {
+          400: "#64748b",
+          500: "#475569",
+        },
         navy: {
           50: "#eef2f8",
           100: "#d9e2ef",

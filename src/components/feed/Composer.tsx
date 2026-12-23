@@ -156,7 +156,7 @@ export default function Composer({ authorName, needsApproval, departments }: { a
             <button
               type="submit"
               disabled={loading || !body.trim()}
-              className="ml-auto rounded-lg bg-lime-400 px-4 py-1.5 text-sm font-semibold text-emerald-950 transition hover:bg-lime-300 disabled:opacity-50"
+              className="ml-auto rounded-lg bg-lime-400 px-4 py-1.5 text-sm font-semibold text-emerald-950 transition hover:bg-lime-300 disabled:bg-slate-200 disabled:text-slate-600"
             >
               {needsApproval ? (loading ? "Sending…" : "Submit for approval") : loading ? "Publishing…" : "Publish"}
             </button>

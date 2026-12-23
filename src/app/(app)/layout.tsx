@@ -53,7 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <div className="mx-auto grid max-w-7xl gap-6 p-4 sm:p-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="hidden lg:block">
-          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain">
+          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain rounded-2xl [scrollbar-color:#a9c6b4_transparent] [scrollbar-width:thin]">
             <Suspense fallback={null}>
               <Sidebar userId={user.id} role={user.role} />
             </Suspense>

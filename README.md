@@ -33,7 +33,7 @@ To restore the original demo accounts (this erases ALL data): `npx prisma migrat
 
 ## Manual test checklist
 1. Open `/home` while signed out → redirected to `/login`.
-2. Sign in as each role → forced to `/change-password` → after saving, `/home` lists what that role can do (Developer: all Yes; Admin: no user management, no system settings, no editing others' posts; Employee: view only).
+2. Sign in as each role → forced to `/change-password` → after saving, `/access` lists what that role can do (Developer: all Yes; Admin: no user management, no system settings, no editing others' posts; Employee: view, create posts that need approval, edit or delete own posts, comment).
 3. Enter a wrong password 5 times → "Too many failed attempts".
 4. In `npm run db:studio`, set a user's `isActive` to false → their next page load sends them to `/login`, and signing in shows "account is deactivated".
 5. Sign out → `/home` redirects to `/login`.
@@ -41,32 +41,44 @@ To restore the original demo accounts (this erases ALL data): `npx prisma migrat
 
 ## What step 3A adds
 - `/home` is now the news feed: left sidebar (feed, announcements, updates, categories), centre feed with composer, right column (pinned announcements, upcoming events, recent updates). The old role checklist moved to `/access`.
-- Posts, announcements and updates with categories (General, HR, Operations, Events, Reminders, Emergency). Developer and Admin can create; Employee sees a read-only feed.
+- Posts, announcements and updates with categories (General, HR, Operations, Events, Reminders, Emergency). Developer and Admin can create all three. Employees can submit regular posts only, which wait for approval.
 - Photo and video upload: JPG, PNG, GIF, WebP (up to 8 MB) and MP4, WebM (up to 50 MB), max 4 files per post. The real file type is checked from the file's bytes, files get random names and are stored in `storage/uploads` (outside `public`), and are served only to signed-in users through `/api/media/:id`.
-- Edit and delete follow `can()`: Developer any post, Admin own posts only. Delete is a soft delete and removes the uploaded files.
+- Edit and delete follow `can()`: Developer any post, Admin and Employee own posts only. Delete is a soft delete and removes the uploaded files.
 - Every action is checked on the server in the API routes, not only hidden in the UI.
 
 ### Manual test checklist (3A)
 1. Developer: publish a plain post, an announcement (needs a title) and an update; attach a photo and a short MP4.
 2. Filter by category and by Announcements / Updates in the sidebar.
 3. Admin: publish a post; open Edit/Delete on a Developer's post. The menu must not show for it, and `PATCH/DELETE /api/posts/:id` must return 403.
-4. Employee: no composer, no Edit/Delete menu; can see everything.
+4. Employee: the composer says "Submit for approval" and has no post type choice; the Edit/Delete menu shows only on own posts.
 5. Try to upload a renamed `.exe` as `.png` (rejected) and a 60 MB video (rejected).
 6. Signed out, open a media URL such as `/api/media/xxxx`: 401. Delete a post: its media URL returns 404.
 7. Load more: publish 11+ posts and press "Load more".
 
 ## What step 3B adds
-- Comments: everyone can read them; only Developer and Admin can write them. Developer and Admin can delete any comment (soft delete, kept for moderation). Click the "💬 N comments" button on a post to open them.
+- Comments: everyone can read and write them. Developer and Admin can delete any comment (soft delete, kept for moderation). Click the "💬 N comments" button on a post to open them.
 - Pinning: Developer and Admin can pin or unpin an **announcement** from the post's ••• menu. Pinned announcements appear in a Pinned section at the top of the unfiltered feed and in the right column.
 - New API routes: `GET/POST /api/posts/:id/comments`, `DELETE /api/comments/:id`, `POST /api/posts/:id/pin`. Each calls `requirePermission()` first.
 
 ### Manual test checklist (3B)
 1. Developer: open a post's comments, write a comment, delete it. The count updates.
 2. Admin: comment on a post and delete someone else's comment (allowed).
-3. Employee: open comments. You can read them, there is no comment box, and `POST /api/posts/:id/comments` returns 403.
+3. Employee: open comments on an approved post and write one. There is no Delete button, and `DELETE /api/comments/:id` returns 403.
 4. Developer: pin an announcement via ••• then "Pin to top". It moves to the Pinned section and shows in the right column. Unpin it and it returns to the normal feed.
 5. Try to pin a normal post: no Pin option appears (announcements only).
 6. In Prisma Studio, `activity_logs` shows `comment.create`, `comment.delete`, `post.pin`, `post.unpin`.
+
+## Post approval, department posts and likes
+- Employee posts are saved as pending. Admins and Developers are notified and approve or reject them on `/approvals`, with an optional reason.
+- When an Employee edits a post, it goes back to pending and is unpinned.
+- A post can be visible to everyone or to one department. Employees can post only to their own department or to everyone.
+- Every signed-in user can like an approved post they can see.
+
+### Manual test checklist
+1. Employee: submit a post. It shows "Pending approval" to the author and does not appear in other Employees' feeds.
+2. Admin: reject it with a reason. The Employee is notified and sees the reason.
+3. Employee: edit the rejected post. It becomes pending again. Admin approves it and it appears in the feed.
+4. Developer: publish a post visible only to HR. The demo Employee (Operations) must not see it.
 
 ## What step 4 adds
 - **Events** (`/events`): Developer and Admin can create events (title, start, optional end, location, description). Developer can edit or delete any event; Admin only their own. Everyone can view. Events that are still running count as upcoming, finished ones move to "Past events". The right column of the feed links here.

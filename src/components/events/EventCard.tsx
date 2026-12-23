@@ -26,7 +26,7 @@ export default function EventCard({ event, past = false }: { event: EventDTO; pa
   }
 
   return (
-    <article className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10 ${past ? "opacity-70" : ""}`}>
+    <article id={`event-${event.id}`} className={`scroll-mt-24 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-900/10 ${past ? "opacity-70" : ""}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-emerald-950">{event.title}</h3>

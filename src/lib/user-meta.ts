@@ -30,6 +30,8 @@ export const ACTION_LABEL: Record<string, string> = {
   "post.create": "Created a post",
   "post.update": "Edited a post",
   "post.delete": "Deleted a post",
+  "post.approve": "Approved a post",
+  "post.reject": "Rejected a post",
   "post.pin": "Pinned an announcement",
   "post.unpin": "Unpinned an announcement",
   "comment.create": "Added a comment",
