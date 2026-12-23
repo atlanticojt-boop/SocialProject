@@ -15,6 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const unread = await db.notification.count({ where: unreadNotification(user.id) });
 
   const links: [string, string][] = [["News Feed", "/home"], ["Events", "/events"], ["People", "/people"], ["My profile", `/people/${user.id}`], ["My access", "/access"]];
+  if (can(user, "post:approve")) links.push(["Approvals", "/approvals"]);
   if (can(user, "dashboard:admin")) links.push(["Dashboard", "/dashboard"]);
   if (can(user, "user:manage")) links.push(["Users", "/users"]);
   if (can(user, "system:manage")) links.push(["Activity logs", "/logs"], ["Settings", "/settings"]);
@@ -52,7 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <div className="mx-auto grid max-w-7xl gap-6 p-4 sm:p-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="hidden lg:block">
-          <div className="sticky top-24">
+          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain">
             <Suspense fallback={null}>
               <Sidebar userId={user.id} role={user.role} />
             </Suspense>

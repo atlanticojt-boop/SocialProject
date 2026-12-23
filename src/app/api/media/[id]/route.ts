@@ -4,6 +4,7 @@ import { ApiError, withApi } from "@/lib/api";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/guards";
 import { mediaPath } from "@/lib/media";
+import { visiblePost } from "@/lib/post-access";
 
 export const runtime = "nodejs";
 
@@ -12,9 +13,9 @@ type Ctx = { params: Promise<{ id: string }> };
 // Uploads are never public: every file request needs a valid session and a post that still exists.
 // Supports Range requests so videos can be scrubbed and played on phones.
 export const GET = withApi<Ctx>(async (req, ctx) => {
-  await requirePermission("post:view");
+  const user = await requirePermission("post:view");
   const { id } = await ctx.params;
-  const media = await db.postMedia.findFirst({ where: { id, post: { deletedAt: null } } });
+  const media = await db.postMedia.findFirst({ where: { id, post: { deletedAt: null, ...visiblePost(user) } } });
   if (!media) throw new ApiError(404, "File not found.");
 
   const file = mediaPath(media.storageKey);

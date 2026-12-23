@@ -1,7 +1,7 @@
 import type { RoleName } from "@prisma/client";
 
 export type Action =
-  | "post:view" | "post:create" | "post:edit" | "post:delete" | "post:pin"
+  | "post:view" | "post:create" | "post:edit" | "post:delete" | "post:pin" | "post:approve"
   | "comment:view" | "comment:create" | "comment:delete"
   | "event:view" | "event:create" | "event:edit" | "event:delete"
   | "profile:view" | "notification:view" | "media:upload"
@@ -20,11 +20,12 @@ export const ROLE_LABEL: Record<RoleName, string> = {
 
 const READ_ONLY: Action[] = ["post:view", "comment:view", "event:view", "profile:view", "notification:view"];
 
-const EMPLOYEE = new Set<Action>(READ_ONLY);
+// Employee posts wait for approval (see post-access.ts).
+const EMPLOYEE = new Set<Action>([...READ_ONLY, "post:create", "comment:create", "media:upload"]);
 
 const ADMIN = new Set<Action>([
   ...READ_ONLY,
-  "post:create", "post:pin",
+  "post:create", "post:pin", "post:approve",
   "comment:create", "comment:delete",
   "event:create",
   "media:upload",
@@ -43,6 +44,8 @@ export function can(actor: Actor, action: Action, resource: Resource = {}): bool
       if (OWNED_ONLY_FOR_ADMIN.has(action)) return resource.ownerId === actor.id;
       return ADMIN.has(action);
     case "EMPLOYEE":
+      // Employees may change only their own posts; an edit sends the post back for approval.
+      if (action === "post:edit" || action === "post:delete") return resource.ownerId === actor.id;
       return EMPLOYEE.has(action);
     default:
       return false;

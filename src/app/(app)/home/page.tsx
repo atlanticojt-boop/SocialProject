@@ -7,22 +7,30 @@ import { can } from "@/lib/permissions";
 import { CATEGORIES, CATEGORY_LABEL, feedHref, TYPE_LABEL } from "@/lib/post-meta";
 import { listPosts, parseCategory, parseType } from "@/lib/posts";
 import Link from "next/link";
+import { db } from "@/lib/db";
 
 export default async function FeedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; category?: string }>;
+  searchParams: Promise<{ type?: string; category?: string; scope?: string }>;
 }) {
   const user = await requirePageUser();
   const sp = await searchParams;
   const type = parseType(sp.type);
   const category = parseCategory(sp.category);
-  const filtered = !!(type || category);
+  const departmentOnly = sp.scope === "department";
+  const filtered = !!(type || category || departmentOnly);
 
   // Pinned posts get their own section on the unfiltered feed and are left out of the main list there.
   const pinnedResult = filtered ? null : await listPosts({ user, pinned: "only", take: 20 });
-  const feed = await listPosts({ user, type, category, pinned: filtered ? "any" : "exclude" });
+  const feed = await listPosts({ user, type, category, departmentOnly, pinned: filtered ? "any" : "exclude" });
 
+  const departments = await db.department.findMany({
+    // Employees may only choose their own department.
+    where: can({ id: user.id, role: user.role }, "post:approve") ? {} : { id: user.departmentId ?? -1 },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
   const canCompose = can({ id: user.id, role: user.role }, "post:create");
   const heading = filtered
     ? [type ? TYPE_LABEL[type] + "s" : null, category ? CATEGORY_LABEL[category] : null].filter(Boolean).join(" · ")
@@ -41,7 +49,14 @@ export default async function FeedPage({
 
       <section className="min-w-0 space-y-4">
         <h1 className="text-xl font-semibold text-emerald-950">{heading}</h1>
-        {canCompose && <Composer authorName={user.fullName} />}
+        <nav aria-label="Audience" className="flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-emerald-900/10">
+          {[{ label: "All", href: "/home", active: !departmentOnly }, { label: "Department", href: "/home?scope=department", active: departmentOnly }].map((t) => (
+            <Link key={t.label} href={t.href} aria-current={t.active ? "page" : undefined} className={`flex-1 rounded-lg py-2 text-center text-sm font-semibold ${t.active ? "bg-emerald-700 text-white" : "text-slate-600 hover:bg-emerald-50"}`}>
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+        {canCompose && <Composer departments={departments} authorName={user.fullName} needsApproval={!can({ id: user.id, role: user.role }, "post:approve")} />}
 
         {pinnedResult && pinnedResult.posts.length > 0 && (
           <div className="space-y-4">
@@ -56,6 +71,7 @@ export default async function FeedPage({
           key={feed.posts.map((p) => p.id + p.updatedAt).join("|")}
           initialPosts={feed.posts}
           initialCursor={feed.nextCursor}
+          scope={departmentOnly ? "department" : undefined}
           type={type}
           category={category}
           excludePinned={!filtered}

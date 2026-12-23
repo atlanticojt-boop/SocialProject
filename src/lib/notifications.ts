@@ -21,10 +21,16 @@ export async function notifyAll(input: {
   body?: string | null;
   postId?: string;
   eventId?: string;
+  departmentId?: number | null;
 }) {
   try {
     const users = await db.user.findMany({
-      where: { isActive: true, id: { not: input.actorId } },
+      where: {
+        isActive: true,
+        id: { not: input.actorId },
+        // Department posts only notify that department (and Developers, who see everything).
+        ...(input.departmentId ? { OR: [{ departmentId: input.departmentId }, { role: { name: "DEVELOPER" as const } }] } : {}),
+      },
       select: { id: true },
     });
     if (users.length === 0) return;

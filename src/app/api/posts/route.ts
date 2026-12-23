@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/guards";
 import { removeUploads, saveUploads } from "@/lib/media";
 import { notifyAll } from "@/lib/notifications";
 import { can } from "@/lib/permissions";
+import { notifyApprovers } from "@/lib/post-access";
 import { createPostSchema, listPosts, parseCategory, parseType, postInclude, toDTO } from "@/lib/posts";
 import { db } from "@/lib/db";
 import { assertSameOrigin, clientIp } from "@/lib/security";
@@ -19,6 +20,7 @@ export const GET = withApi(async (req) => {
     user,
     category: parseCategory(url.searchParams.get("category")),
     type: parseType(url.searchParams.get("type")),
+    departmentOnly: url.searchParams.get("scope") === "department",
     cursor: url.searchParams.get("cursor") ?? undefined,
     pinned: url.searchParams.get("excludePinned") === "1" ? "exclude" : "any",
   });
@@ -57,6 +59,15 @@ export const POST = withApi(async (req) => {
     isImportant: text("isImportant") === "true",
   });
 
+  const needsApproval = !can(user, "post:approve");
+  if (needsApproval && input.type !== "POST") throw new ApiError(403, "You can only submit regular posts.");
+
+  const departmentId = Number(form.get("departmentId") || 0) || null;
+  if (departmentId) {
+    if (!can(user, "post:approve") && departmentId !== user.departmentId) throw new ApiError(403, "You can only post to your own department.");
+    if (!(await db.department.findUnique({ where: { id: departmentId } }))) throw new ApiError(400, "Unknown department.");
+  }
+
   const category = input.category ?? (input.type === "POST" ? undefined : "GENERAL");
   const saved = await saveUploads(files);
   let row;
@@ -64,6 +75,8 @@ export const POST = withApi(async (req) => {
     row = await db.post.create({
       data: {
         authorId: user.id,
+        departmentId,
+        status: needsApproval ? "PENDING" : "APPROVED",
         type: input.type,
         category,
         title: input.title,
@@ -86,6 +99,7 @@ export const POST = withApi(async (req) => {
     metadata: { type: row.type, category: row.category, files: saved.length },
     ipAddress: clientIp(req),
   });
+  if (needsApproval) await notifyApprovers(user.id, row.id, row.body);
   // Plain posts do not notify anyone. Announcements and updates do; "important" ones are flagged as such.
   if (row.type !== "POST") {
     const label = row.type === "ANNOUNCEMENT" ? "New announcement" : "New update";
@@ -95,6 +109,7 @@ export const POST = withApi(async (req) => {
       title: row.isImportant ? `Important: ${row.title}` : `${label}: ${row.title}`,
       body: row.body,
       postId: row.id,
+      departmentId: row.departmentId,
     });
   }
   return NextResponse.json({ post: toDTO(row, user) }, { status: 201 });

@@ -16,6 +16,7 @@ export type SessionUser = {
   employeeId: string;
   position: string | null;
   department: string | null;
+  departmentId: number | null;
   role: RoleName;
   mustChangePassword: boolean;
 };
@@ -75,6 +76,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     employeeId: u.employeeId,
     position: u.position,
     department: u.department?.name ?? null,
+    departmentId: u.departmentId,
     role: u.role.name,
     mustChangePassword: u.mustChangePassword,
   };

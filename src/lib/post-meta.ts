@@ -53,6 +53,11 @@ export type PostDTO = {
   canPin: boolean;
   canComment: boolean;
   commentCount: number;
+  likeCount: number;
+  audience: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  rejectReason: string | null;
+  likedByMe: boolean;
 };
 
 export type CommentDTO = {

@@ -2,13 +2,16 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "./db";
 import { can } from "./permissions";
+import { audience } from "./post-access";
 import type { SessionUser } from "./session";
 import type { CommentDTO } from "./post-meta";
 import { CATEGORIES, POST_TYPES, type CategoryName, type PostDTO, type PostTypeName } from "./post-meta";
 
 export const postInclude = {
   author: { include: { department: true } },
+  department: true,
   media: { orderBy: { position: "asc" } },
+  likes: { select: { userId: true } },
   _count: { select: { comments: { where: { deletedAt: null } } } },
 } satisfies Prisma.PostInclude;
 
@@ -22,6 +25,9 @@ export function toDTO(row: PostRow, user: SessionUser): PostDTO {
     type: row.type,
     category: row.category,
     title: row.title,
+    audience: row.department?.name ?? null,
+    status: row.status,
+    rejectReason: row.rejectReason,
     body: row.body,
     isImportant: row.isImportant,
     pinnedAt: row.pinnedAt?.toISOString() ?? null,
@@ -37,9 +43,11 @@ export function toDTO(row: PostRow, user: SessionUser): PostDTO {
     canEdit: can(actor, "post:edit", resource),
     canDelete: can(actor, "post:delete", resource),
     // Only announcements can be pinned.
-    canPin: row.type === "ANNOUNCEMENT" && can(actor, "post:pin"),
-    canComment: can(actor, "comment:create"),
+    canPin: row.status === "APPROVED" && row.type === "ANNOUNCEMENT" && can(actor, "post:pin"),
+    canComment: row.status === "APPROVED" && can(actor, "comment:create"),
     commentCount: row._count.comments,
+    likeCount: row.likes.length,
+    likedByMe: row.likes.some((l) => l.userId === user.id),
   };
 }
 
@@ -60,10 +68,15 @@ export async function listPosts(opts: {
   cursor?: string;
   pinned?: "only" | "exclude" | "any";
   take?: number;
+  departmentOnly?: boolean;
 }) {
   const { user, category, type, authorId, cursor, pinned = "any", take = PAGE_SIZE } = opts;
   const where: Prisma.PostWhereInput = {
     deletedAt: null,
+    AND: [audience(user)],
+    ...(opts.departmentOnly ? { departmentId: user.departmentId ?? -1 } : {}),
+    // Feeds show approved posts, plus your own that are still waiting or were rejected.
+    OR: [{ status: "APPROVED" }, { authorId: user.id }],
     ...(category ? { category } : {}),
     ...(type ? { type } : {}),
     ...(authorId ? { authorId } : {}),

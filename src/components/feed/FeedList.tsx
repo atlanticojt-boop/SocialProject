@@ -10,9 +10,10 @@ type Props = {
   type?: string;
   category?: string;
   excludePinned: boolean;
+  scope?: string;
 };
 
-export default function FeedList({ initialPosts, initialCursor, type, category, excludePinned }: Props) {
+export default function FeedList({ initialPosts, initialCursor, type, category, excludePinned, scope }: Props) {
   const [posts, setPosts] = useState(initialPosts);
   const [cursor, setCursor] = useState(initialCursor);
   const [loading, setLoading] = useState(false);
@@ -26,6 +27,7 @@ export default function FeedList({ initialPosts, initialCursor, type, category, 
       const q = new URLSearchParams({ cursor });
       if (type) q.set("type", type);
       if (category) q.set("category", category);
+      if (scope) q.set("scope", scope);
       if (excludePinned) q.set("excludePinned", "1");
       const res = await fetch(`/api/posts?${q}`);
       const data = await res.json();

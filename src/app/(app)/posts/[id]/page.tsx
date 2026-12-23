@@ -1,3 +1,4 @@
+import { visiblePost } from "@/lib/post-access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PostCard from "@/components/feed/PostCard";
@@ -8,7 +9,7 @@ import { postInclude, toDTO } from "@/lib/posts";
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePageUser();
   const { id } = await params;
-  const row = await db.post.findFirst({ where: { id, deletedAt: null }, include: postInclude });
+  const row = await db.post.findFirst({ where: { id, deletedAt: null, ...visiblePost(user) }, include: postInclude });
   if (!row) notFound();
 
   return (

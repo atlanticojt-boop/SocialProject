@@ -4,6 +4,8 @@ import { logActivity } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/guards";
 import { removeUploads } from "@/lib/media";
+import { can } from "@/lib/permissions";
+import { notifyApprovers } from "@/lib/post-access";
 import { postInclude, toDTO, updatePostSchema } from "@/lib/posts";
 import { assertSameOrigin, clientIp } from "@/lib/security";
 
@@ -33,11 +35,14 @@ export const PATCH = withApi<Ctx>(async (req, ctx) => {
     data: {
       title,
       body: input.body,
+      // An edit by someone who cannot approve goes back to the queue.
+      ...(can(user, "post:approve") ? {} : { status: "PENDING" as const, rejectReason: null, pinnedAt: null, pinnedById: null }),
       ...(input.category !== undefined ? { category: input.category } : {}),
       ...(input.isImportant !== undefined && existing.type !== "POST" ? { isImportant: input.isImportant } : {}),
     },
     include: postInclude,
   });
+  if (row.status === "PENDING" && existing.status !== "PENDING") await notifyApprovers(user.id, id, row.body);
   await logActivity({ actorId: user.id, action: "post.update", entityType: "post", entityId: id, ipAddress: clientIp(req) });
   return NextResponse.json({ post: toDTO(row, user) });
 });

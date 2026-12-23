@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CommentSection from "./CommentSection";
@@ -22,7 +22,48 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
   const [showComments, setShowComments] = useState(defaultShowComments);
   const [commentCount, setCommentCount] = useState(initial.commentCount);
 
+  const [liked, setLiked] = useState(initial.likedByMe);
+  const [likes, setLikes] = useState(initial.likeCount);
+  const [confirming, setConfirming] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Close the ••• menu when clicking outside it or pressing Escape.
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
   if (gone) return null;
+
+  async function toggleLike() {
+    const next = !liked;
+    const show = (value: boolean) => {
+      setLiked(value);
+      setLikes((n) => n + (value ? 1 : -1));
+    };
+    setError(null);
+    show(next);
+    try {
+      const res = await fetch(`/api/posts/${post.id}/like`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ liked: next }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      show(!next);
+      setError("Could not save your like.");
+    }
+  }
 
   async function togglePin() {
     setMenu(false);
@@ -36,7 +77,7 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
       setPost(data.post);
       router.refresh();
     } else {
-      window.alert(data.error || "Could not update the pin.");
+      setError(data.error || "Could not update the pin.");
     }
   }
 
@@ -66,15 +107,14 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
   }
 
   async function remove() {
-    if (!window.confirm("Delete this post? This cannot be undone.")) return;
-    setMenu(false);
+    setConfirming(false);
     const res = await fetch(`/api/posts/${post.id}`, { method: "DELETE" });
     if (res.ok) {
       setGone(true);
       router.refresh();
     } else {
       const data = await res.json().catch(() => ({}));
-      window.alert(data.error || "Could not delete the post.");
+      setError(data.error || "Could not delete the post.");
     }
   }
 
@@ -92,7 +132,7 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
           <p className="text-xs text-slate-400" suppressHydrationWarning>{formatWhen(post.publishedAt)}</p>
         </div>
         {(post.canEdit || post.canDelete || post.canPin) && (
-          <div className="relative">
+          <div className="relative" ref={menuRef}>
             <button onClick={() => setMenu(!menu)} aria-label="Post options" className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100">
               •••
             </button>
@@ -109,7 +149,7 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
                   </button>
                 )}
                 {post.canDelete && (
-                  <button onClick={remove} className="block w-full px-3 py-1.5 text-left text-red-600 hover:bg-red-50">
+                  <button onClick={() => { setConfirming(true); setMenu(false); }} className="block w-full px-3 py-1.5 text-left text-red-600 hover:bg-red-50">
                     Delete
                   </button>
                 )}
@@ -120,6 +160,9 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
       </header>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {post.audience && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">Only {post.audience}</span>}
+        {post.status === "PENDING" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Pending approval</span>}
+        {post.status === "REJECTED" && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Not approved{post.rejectReason ? `: ${post.rejectReason}` : ""}</span>}
         {post.pinnedAt && <span className="rounded-full bg-lime-400/20 px-2 py-0.5 text-xs font-semibold text-lime-700">📌 Pinned</span>}
         {post.type !== "POST" && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{TYPE_LABEL[post.type]}</span>}
         {post.category && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CATEGORY_STYLE[post.category]}`}>{CATEGORY_LABEL[post.category]}</span>}
@@ -168,18 +211,30 @@ export default function PostCard({ post: initial, defaultShowComments = false }:
         </div>
       )}
 
-      <footer className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2">
-        <button onClick={() => setShowComments(!showComments)} className="rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-100">
-          💬 {commentCount} {commentCount === 1 ? "comment" : "comments"}
+      {confirming && (
+        <div role="alertdialog" aria-label="Delete post" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+          <span className="mr-auto">Delete this post? This cannot be undone.</span>
+          <button onClick={() => setConfirming(false)} className="rounded-lg bg-white px-3 py-1.5 ring-1 ring-red-200">Cancel</button>
+          <button onClick={remove} className="rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white">Delete</button>
+        </div>
+      )}
+      {error && !editing && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
+
+      <footer hidden={post.status !== "APPROVED"} className={`mt-3 gap-1 border-t border-slate-100 pt-2 ${post.status === "APPROVED" ? "flex" : "hidden"}`}>
+        <button onClick={toggleLike} aria-pressed={liked} className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition hover:bg-emerald-50 active:scale-95 ${liked ? "bg-emerald-50 text-emerald-700" : "text-slate-600"}`}>
+          <span aria-hidden="true">👍</span> {liked ? "Liked" : "Like"}{likes > 0 && ` · ${likes}`}
+        </button>
+        <button onClick={() => setShowComments(!showComments)} aria-expanded={showComments} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition hover:bg-emerald-50 active:scale-95 text-slate-600">
+          <span aria-hidden="true">💬</span> {commentCount} {commentCount === 1 ? "comment" : "comments"}
         </button>
         {!defaultShowComments && (
-          <Link href={`/posts/${post.id}`} className="rounded-lg px-2 py-1 text-sm font-medium text-emerald-700 hover:bg-slate-100">
-            View Full Post
+          <Link href={`/posts/${post.id}`} className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition hover:bg-emerald-50 active:scale-95 text-emerald-700">
+            View post
           </Link>
         )}
       </footer>
-      {showComments && (
-        <CommentSection postId={post.id} canComment={post.canComment} onCountChange={(d) => setCommentCount((c) => Math.max(0, c + d))} />
+      {showComments && post.status === "APPROVED" && (
+        <CommentSection autoFocus={!defaultShowComments} postId={post.id} canComment={post.canComment} onCountChange={(d) => setCommentCount((c) => Math.max(0, c + d))} />
       )}
     </article>
   );

@@ -41,6 +41,9 @@ enum NotificationType {
   ANNOUNCEMENT_PINNED
   IMPORTANT_UPDATE
   EVENT_CREATED
+  POST_PENDING
+  POST_APPROVED
+  POST_REJECTED
 }
 
 // ───────── Accounts ─────────
@@ -60,6 +63,7 @@ model Department {
   id        Int      @id @default(autoincrement())
   name      String   @unique
   users     User[]
+  posts     Post[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -92,6 +96,7 @@ model User {
   posts         Post[]         @relation("PostAuthor")
   pinnedPosts   Post[]         @relation("PostPinnedBy")
   comments      Comment[]
+  likes         PostLike[]
   events        Event[]
   notifications Notification[]
   activityLogs  ActivityLog[]
@@ -131,6 +136,10 @@ model Post {
   category    PostCategory? // used for announcements/updates
   title       String?
   body        String
+  departmentId Int? // null = visible to everyone
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  status      PostStatus    @default(APPROVED)
+  rejectReason String?
   isImportant Boolean       @default(false) // triggers "important update" notification
   pinnedAt    DateTime?
   pinnedById  String?
@@ -140,6 +149,7 @@ model Post {
 
   media         PostMedia[]
   comments      Comment[]
+  likes         PostLike[]
   events        Event[]
   notifications Notification[]
 
@@ -151,6 +161,7 @@ model Post {
   @@index([pinnedAt])
   @@index([authorId])
   @@index([deletedAt])
+  @@index([departmentId])
   @@map("posts")
 }
 
@@ -241,4 +252,22 @@ model ActivityLog {
   @@index([action])
   @@index([createdAt(sort: Desc)])
   @@map("activity_logs")
+}
+
+model PostLike {
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@map("post_likes")
+}
+
+enum PostStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }

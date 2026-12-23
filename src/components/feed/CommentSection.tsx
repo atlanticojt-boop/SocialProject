@@ -6,14 +6,16 @@ import { formatWhen, initials, type CommentDTO } from "@/lib/post-meta";
 type Props = {
   postId: string;
   canComment: boolean;
+  autoFocus?: boolean;
   onCountChange: (delta: number) => void;
 };
 
-export default function CommentSection({ postId, canComment, onCountChange }: Props) {
+export default function CommentSection({ postId, canComment, autoFocus, onCountChange }: Props) {
   const [comments, setComments] = useState<CommentDTO[] | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,14 +65,14 @@ export default function CommentSection({ postId, canComment, onCountChange }: Pr
   }
 
   async function remove(id: string) {
-    if (!window.confirm("Delete this comment?")) return;
+    setConfirmId(null);
     const res = await fetch(`/api/comments/${id}`, { method: "DELETE" });
     if (res.ok) {
       setComments((c) => (c ?? []).filter((x) => x.id !== id));
       onCountChange(-1);
     } else {
       const data = await res.json().catch(() => ({}));
-      window.alert(data.error || "Could not delete the comment.");
+      setError(data.error || "Could not delete the comment.");
     }
   }
 
@@ -94,8 +96,8 @@ export default function CommentSection({ postId, canComment, onCountChange }: Pr
                     {c.author.position && <span className="ml-1.5 text-xs font-normal text-slate-500">{c.author.position}</span>}
                   </p>
                   {c.canDelete && (
-                    <button onClick={() => remove(c.id)} className="text-xs text-slate-400 hover:text-red-600">
-                      Delete
+                    <button onClick={() => (confirmId === c.id ? remove(c.id) : setConfirmId(c.id))} onBlur={() => setConfirmId(null)} className="text-xs text-slate-400 hover:text-red-600">
+                      {confirmId === c.id ? "Confirm delete?" : "Delete"}
                     </button>
                   )}
                 </div>
@@ -110,6 +112,7 @@ export default function CommentSection({ postId, canComment, onCountChange }: Pr
       {canComment ? (
         <form onSubmit={submit} className="flex gap-2">
           <input
+            autoFocus={autoFocus}
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={1000}

@@ -9,7 +9,7 @@ import {
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
-export default function Composer({ authorName }: { authorName: string }) {
+export default function Composer({ authorName, needsApproval, departments }: { authorName: string; needsApproval?: boolean; departments: { id: number; name: string }[] }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<PostTypeName>("POST");
@@ -20,6 +20,8 @@ export default function Composer({ authorName }: { authorName: string }) {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [departmentId, setDepartmentId] = useState("");
 
   const needsTitle = type !== "POST";
 
@@ -52,12 +54,14 @@ export default function Composer({ authorName }: { authorName: string }) {
     e.preventDefault();
     setError(null);
     setLoading(true);
+    setSent(false);
     try {
       const fd = new FormData();
       fd.set("type", type);
       if (category) fd.set("category", category);
       if (needsTitle) fd.set("title", title);
       fd.set("body", body);
+      if (departmentId) fd.set("departmentId", departmentId);
       if (needsTitle && important) fd.set("isImportant", "true");
       files.forEach((f) => fd.append("files", f));
       const res = await fetch("/api/posts", { method: "POST", body: fd });
@@ -73,6 +77,8 @@ export default function Composer({ authorName }: { authorName: string }) {
       setFiles([]);
       setType("POST");
       setCategory("");
+      setDepartmentId("");
+      setSent(!!needsApproval);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -122,10 +128,14 @@ export default function Composer({ authorName }: { authorName: string }) {
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <select value={type} onChange={(e) => setType(e.target.value as PostTypeName)} className="rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-sm">
+            {!needsApproval && <select value={type} onChange={(e) => setType(e.target.value as PostTypeName)} className="rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-sm">
               {POST_TYPES.map((t) => (
                 <option key={t} value={t}>{TYPE_LABEL[t]}</option>
               ))}
+            </select>}
+            <select aria-label="Who can see this" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} className="rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-sm">
+              <option value="">Visible to: All</option>
+              {departments.map((d) => <option key={d.id} value={d.id}>Only {d.name}</option>)}
             </select>
             <select value={category} onChange={(e) => setCategory(e.target.value as CategoryName | "")} className="rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-sm">
               <option value="">{needsTitle ? "General (default)" : "No category"}</option>
@@ -148,9 +158,10 @@ export default function Composer({ authorName }: { authorName: string }) {
               disabled={loading || !body.trim()}
               className="ml-auto rounded-lg bg-lime-400 px-4 py-1.5 text-sm font-semibold text-emerald-950 transition hover:bg-lime-300 disabled:opacity-50"
             >
-              {loading ? "Publishing…" : "Publish"}
+              {needsApproval ? (loading ? "Sending…" : "Submit for approval") : loading ? "Publishing…" : "Publish"}
             </button>
           </div>
+          {sent && <p role="status" className="text-sm text-emerald-700">Sent. It will appear to everyone once an admin approves it.</p>}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         </div>
       </div>

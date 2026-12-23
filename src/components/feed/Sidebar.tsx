@@ -40,6 +40,7 @@ export default function Sidebar({ userId, role }: { userId: string; role: RoleNa
         <div>
           <h2 className={heading}>Management</h2>
           <div className="space-y-1">
+            {can(actor, "post:approve") && <Link href="/approvals" className={item(pathname === "/approvals")}>Approvals</Link>}
             {can(actor, "dashboard:admin") && <Link href="/dashboard" className={item(pathname === "/dashboard")}>Dashboard</Link>}
             {can(actor, "user:manage") && <Link href="/users" className={item(pathname === "/users")}>Users</Link>}
             {can(actor, "system:manage") && <Link href="/logs" className={item(pathname === "/logs")}>Activity logs</Link>}

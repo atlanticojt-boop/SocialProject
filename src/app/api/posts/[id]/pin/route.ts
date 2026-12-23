@@ -1,3 +1,4 @@
+import { visiblePost } from "@/lib/post-access";
 import { NextResponse } from "next/server";
 import { ApiError, readJson, withApi } from "@/lib/api";
 import { logActivity } from "@/lib/audit";
@@ -16,7 +17,7 @@ export const POST = withApi<Ctx>(async (req, ctx) => {
   const { id } = await ctx.params;
   const { pinned } = pinSchema.parse(await readJson(req));
 
-  const post = await db.post.findFirst({ where: { id, deletedAt: null } });
+  const post = await db.post.findFirst({ where: { id, deletedAt: null, status: "APPROVED", ...visiblePost(user) } });
   if (!post) throw new ApiError(404, "Post not found.");
   if (post.type !== "ANNOUNCEMENT") throw new ApiError(400, "Only announcements can be pinned.");
 
@@ -33,7 +34,7 @@ export const POST = withApi<Ctx>(async (req, ctx) => {
     ipAddress: clientIp(req),
   });
   if (pinned && !post.pinnedAt) {
-    await notifyAll({ actorId: user.id, type: "ANNOUNCEMENT_PINNED", title: `Pinned: ${row.title}`, body: row.body, postId: row.id });
+    await notifyAll({ actorId: user.id, type: "ANNOUNCEMENT_PINNED", title: `Pinned: ${row.title}`, body: row.body, postId: row.id, departmentId: row.departmentId });
   }
   return NextResponse.json({ post: toDTO(row, user) });
 });

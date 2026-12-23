@@ -1,3 +1,4 @@
+import { audience, visiblePost } from "@/lib/post-access";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -35,13 +36,13 @@ export default async function DashboardPage() {
   const [activeUsers, newUsers, posts, announcements, upcomingEvents, comments, weekPosts, recentPosts, recentComments] = await Promise.all([
     db.user.count({ where: { isActive: true } }),
     db.user.count({ where: { createdAt: { gte: monthAgo } } }),
-    db.post.count({ where: { deletedAt: null } }),
-    db.post.count({ where: { deletedAt: null, type: "ANNOUNCEMENT" } }),
+    db.post.count({ where: { status: "APPROVED", deletedAt: null } }),
+    db.post.count({ where: { status: "APPROVED", deletedAt: null, type: "ANNOUNCEMENT" } }),
     db.event.count({ where: { OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }] } }),
     db.comment.count({ where: { deletedAt: null } }),
-    db.post.findMany({ where: { deletedAt: null, publishedAt: { gte: weekAgo } }, select: { publishedAt: true } }),
-    db.post.findMany({ where: { deletedAt: null }, orderBy: { publishedAt: "desc" }, take: 5, include: { author: { select: { fullName: true } } } }),
-    db.comment.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 5, include: { author: { select: { fullName: true } }, post: { select: { id: true, title: true, body: true } } } }),
+    db.post.findMany({ where: { AND: [audience(user)], status: "APPROVED", deletedAt: null, publishedAt: { gte: weekAgo } }, select: { publishedAt: true } }),
+    db.post.findMany({ where: { AND: [audience(user)], status: "APPROVED", deletedAt: null }, orderBy: { publishedAt: "desc" }, take: 5, include: { author: { select: { fullName: true } } } }),
+    db.comment.findMany({ where: { deletedAt: null, post: visiblePost(user) }, orderBy: { createdAt: "desc" }, take: 5, include: { author: { select: { fullName: true } }, post: { select: { id: true, title: true, body: true } } } }),
   ]);
 
   // Posts per day for the last 7 days (today last).

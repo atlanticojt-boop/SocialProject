@@ -1,3 +1,5 @@
+import { requirePageUser } from "@/lib/guards";
+import { audience } from "@/lib/post-access";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { CATEGORY_LABEL, formatWhen } from "@/lib/post-meta";
@@ -14,9 +16,10 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 const Empty = ({ text }: { text: string }) => <p className="text-sm text-slate-400">{text}</p>;
 
 export default async function RightColumn() {
+  const user = await requirePageUser();
   const [pinned, events, updates] = await Promise.all([
     db.post.findMany({
-      where: { deletedAt: null, type: "ANNOUNCEMENT", pinnedAt: { not: null } },
+      where: { deletedAt: null, AND: [audience(user)], status: "APPROVED", type: "ANNOUNCEMENT", pinnedAt: { not: null } },
       orderBy: { pinnedAt: "desc" },
       take: 5,
       select: { id: true, title: true, body: true, category: true },
@@ -28,7 +31,7 @@ export default async function RightColumn() {
       select: { id: true, title: true, startsAt: true, location: true },
     }),
     db.post.findMany({
-      where: { deletedAt: null, type: "UPDATE" },
+      where: { deletedAt: null, AND: [audience(user)], status: "APPROVED", type: "UPDATE" },
       orderBy: { publishedAt: "desc" },
       take: 5,
       select: { id: true, title: true, publishedAt: true },
